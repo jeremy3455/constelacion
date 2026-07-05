@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Nuestro Universo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --space-deep:#01030a;
+    --space-mid:#060a1c;
+    --star-warm:#ffe9c4;
+    --card-bg:rgba(8,8,20,0.94);
+    --card-border:rgba(255,180,200,0.35);
+    --text-warm:#f7f0e2;
+    --text-dim:#9a96b8;
+    --pink:#ff9db8;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;padding:0;width:100%;height:100%;overflow:hidden;
+    background:radial-gradient(ellipse at 50% 30%, var(--space-mid) 0%, var(--space-deep) 70%);
+    font-family:'Jost',sans-serif;
+    color:var(--text-warm);
+    -webkit-tap-highlight-color:transparent;
+    touch-action:manipulation;
+    overscroll-behavior:none;
+  }
+  #stage{ position:fixed; inset:0; width:100%; height:100dvh; }
+
+  .haze{
+    position:absolute; inset:-12%;
+    background:
+      linear-gradient(115deg, transparent 30%, rgba(150,160,220,0.10) 45%, rgba(210,190,230,0.14) 52%, rgba(140,150,210,0.08) 60%, transparent 72%),
+      radial-gradient(circle at 25% 20%, rgba(120,90,200,0.14), transparent 40%),
+      radial-gradient(circle at 75% 75%, rgba(70,120,220,0.12), transparent 45%),
+      radial-gradient(circle at 60% 15%, rgba(230,150,190,0.08), transparent 38%);
+    mix-blend-mode:screen;
+    filter:blur(2px);
+    will-change:transform;
+    transition:transform 0.6s ease-out;
+  }
+
+  header{
+    position:absolute; top:0; left:0; right:0;
+    text-align:center;
+    padding:calc(env(safe-area-inset-top,0px) + 22px) 20px 10px;
+    z-index:5;
+    pointer-events:none;
+  }
+  header .eyebrow{
+    font-size:11px; letter-spacing:0.28em; text-transform:uppercase;
+    color:var(--text-dim); font-weight:400;
+  }
+  header h1{
+    margin:6px 0 0;
+    font-family:'Cormorant Garamond',serif;
+    font-weight:500;
+    font-size:clamp(22px,6vw,36px);
+    letter-spacing:0.02em;
+    color:var(--text-warm);
+    text-shadow:0 0 18px rgba(255,233,196,0.25);
+  }
+
+  svg#sky{
+    position:absolute; inset:0; width:100%; height:100%; display:block;
+    will-change:transform;
+    transition:transform 0.6s ease-out;
+  }
+
+  .bg-dot{ fill:#ffffff; }
+
+  .flare{
+    cursor:pointer;
+    transform-origin:center;
+    transform-box:fill-box;
+  }
+  .flare .wrap{ transform-origin:center; transform-box:fill-box; }
+  .flare.twinkle .wrap{ animation-name:appear, drift; animation-iteration-count:infinite; animation-timing-function:ease-in-out, ease-in-out; }
+  @keyframes appear{
+    0%{ opacity:0; transform:scale(0.4); }
+    8%{ opacity:1; transform:scale(1); }
+    55%{ opacity:1; transform:scale(1); }
+    68%{ opacity:0; transform:scale(0.5); }
+    100%{ opacity:0; transform:scale(0.5); }
+  }
+  @keyframes drift{
+    0%,100%{ translate:0 0; }
+    50%{ translate:0 -3px; }
+  }
+  .flare.active .wrap{
+    animation:none !important;
+    opacity:0 !important;
+    transition:opacity 0.25s ease;
+  }
+  .flare .spike{ fill:var(--star-warm); opacity:0.85; }
+  .flare .core{ fill:#fffdf6; }
+  .flare .glow{ fill:var(--star-warm); opacity:0.22; }
+
+  .shooting{
+    stroke:#ffffff; stroke-width:1.6; stroke-linecap:round;
+    filter:drop-shadow(0 0 4px rgba(255,255,255,0.8));
+  }
+
+  #veil{
+    position:absolute; inset:0;
+    background:rgba(1,2,8,0.55);
+    opacity:0; pointer-events:none;
+    transition:opacity 0.35s ease;
+    z-index:8;
+    backdrop-filter:blur(0px);
+  }
+  #veil.show{ opacity:1; pointer-events:auto; }
+
+  /* ---- meteor message ---- */
+  #meteorOuter{
+    position:absolute; top:50%; left:50%;
+    transform:translate(-50%,-50%);
+    z-index:9;
+    pointer-events:none;
+    width:min(90vw,420px);
+  }
+  #meteorOuter.show{ pointer-events:auto; }
+
+  #meteorInner{
+    position:relative;
+    opacity:0;
+    transform:translate(60vw,-52vh) rotate(-35deg) scale(0.2);
+  }
+  #meteorOuter.enter #meteorInner{ animation:meteorIn 0.85s cubic-bezier(.2,.75,.25,1) forwards; }
+  #meteorOuter.exit #meteorInner{ animation:meteorOut 0.55s cubic-bezier(.4,0,1,1) forwards; }
+  @keyframes meteorIn{
+    0%{ transform:translate(60vw,-52vh) rotate(-35deg) scale(0.2); opacity:0; }
+    55%{ opacity:1; }
+    100%{ transform:translate(0,0) rotate(0deg) scale(1); opacity:1; }
+  }
+  @keyframes meteorOut{
+    0%{ transform:translate(0,0) rotate(0deg) scale(1); opacity:1; }
+    100%{ transform:translate(-60vw,54vh) rotate(40deg) scale(0.15); opacity:0; }
+  }
+
+  .meteor-visual{
+    position:absolute; inset:0;
+    display:flex; align-items:center; justify-content:center;
+    font-size:56px;
+    line-height:1;
+    transition:opacity 0.35s ease, transform 0.35s ease;
+    filter:drop-shadow(0 0 14px rgba(255,200,150,0.6));
+  }
+  .trail-heart{
+    position:absolute;
+    font-size:20px;
+    opacity:0.9;
+    transition:opacity 0.35s ease;
+    filter:drop-shadow(0 0 6px rgba(255,140,170,0.6));
+  }
+  #meteorOuter.settled .meteor-visual,
+  #meteorOuter.settled .trail-heart{
+    opacity:0; transform:scale(0.5);
+  }
+
+  .card{
+    position:relative;
+    background:var(--card-bg);
+    border:1px solid var(--card-border);
+    border-radius:26px;
+    padding:38px 28px 34px;
+    text-align:center;
+    box-shadow:0 20px 60px rgba(0,0,0,0.55), 0 0 40px rgba(255,157,184,0.08);
+    opacity:0; transform:scale(0.82);
+    transition:opacity 0.4s ease 0.05s, transform 0.45s cubic-bezier(.34,1.4,.64,1) 0.05s;
+  }
+  #meteorOuter.settled .card{ opacity:1; transform:scale(1); }
+
+  .card .num{
+    font-size:11px; letter-spacing:0.3em; text-transform:uppercase;
+    color:var(--text-dim); margin-bottom:14px;
+  }
+  .card .phrase{
+    font-family:'Cormorant Garamond',serif;
+    font-style:italic; font-weight:500;
+    font-size:clamp(22px,6.5vw,29px);
+    line-height:1.35;
+    color:var(--text-warm);
+  }
+  .card .close-hint{
+    margin-top:18px; font-size:11px; letter-spacing:0.15em;
+    color:var(--text-dim); opacity:0.6;
+  }
+
+  .ambient-heart{
+    position:absolute;
+    font-size:14px;
+    opacity:0;
+    pointer-events:none;
+    color:var(--pink);
+  }
+  #meteorOuter.settled .ambient-heart{
+    animation:floatHeart 3.2s ease-in infinite;
+  }
+  @keyframes floatHeart{
+    0%{ opacity:0; transform:translateY(0) scale(0.6); }
+    15%{ opacity:0.85; }
+    100%{ opacity:0; transform:translateY(-60px) scale(1.1); }
+  }
+
+  footer{
+    position:absolute; bottom:calc(env(safe-area-inset-bottom,0px) + 14px); left:0; right:0;
+    text-align:center; font-size:11px; letter-spacing:0.15em;
+    color:var(--text-dim); opacity:0.55; pointer-events:none; z-index:4;
+    transition:opacity 0.3s ease;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .flare.twinkle .wrap{ animation:none; opacity:1; }
+    #meteorOuter #meteorInner{ animation:none !important; transform:translate(0,0) !important; opacity:1 !important; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="haze" id="haze"></div>
+  <header>
+    <div class="eyebrow">100 razones</div>
+    <h1>Nuestro universo</h1>
+  </header>
+
+  <svg id="sky" preserveAspectRatio="xMidYMid slice"></svg>
+
+  <footer id="hint">toca una estrella brillante</footer>
+
+  <div id="veil"></div>
+
+  <div id="meteorOuter">
+    <div id="meteorInner">
+      <div class="meteor-visual">☄️</div>
+      <div class="ambient-heart" style="top:-10px;left:20%;">💕</div>
+      <div class="ambient-heart" style="top:10%;right:-6px;">💛</div>
+      <div class="ambient-heart" style="bottom:6%;left:-8px;">💖</div>
+      <div class="ambient-heart" style="bottom:-8px;right:22%;">💗</div>
+      <div class="ambient-heart" style="top:40%;left:-12px;">💞</div>
+      <div class="card" id="card">
+        <div class="num" id="sheetNum">Estrella 01 / 100</div>
+        <div class="phrase" id="sheetText">—</div>
+        <div class="close-hint">toca para cerrar</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const phrases = [
+"Eres mi cielo","Eres preciosa","Gracias por estar a mi lado","Iluminas mis días",
+"Tu sonrisa es mi lugar favorito","Contigo todo tiene sentido","Eres mi persona favorita",
+"Amo tu forma de ver la vida","Eres mi calma","Tus ojos son mi hogar",
+"Contigo el tiempo vuela","Eres mi mejor decisión","Me encanta tu risa","Eres mi refugio",
+"Haces mi vida más bonita","Eres mi paz","Contigo aprendí a amar de verdad","Eres mi persona",
+"Me haces mejor persona","Tu abrazo es mi lugar seguro","Eres mi sueño hecho realidad",
+"Amo despertar pensando en ti","Eres mi razón para sonreír","Contigo quiero envejecer",
+"Eres única","Tu amor me inspira","Eres mi cómplice","Gracias por tu paciencia",
+"Eres mi luz en la oscuridad","Amo tu manera de amar","Eres mi hogar sin importar dónde estemos",
+"Contigo todo es más fácil","Eres mi alegría diaria","Tu voz es mi canción favorita",
+"Eres mi destino","Amo cada detalle tuyo","Eres mi persona especial",
+"Contigo la vida es más dulce","Eres mi inspiración","Tu cariño me sostiene",
+"Eres mi tesoro","Amo tu forma de cuidar de mí","Eres mi constante",
+"Contigo aprendí lo que es la ternura","Eres mi milagro","Tu presencia me tranquiliza",
+"Eres mi lugar favorito del mundo","Amo tus locuras","Eres mi complemento perfecto",
+"Contigo todo brilla más","Eres mi razón de ser feliz","Tu fuerza me admira",
+"Eres mi persona incondicional","Amo tu forma de reír","Eres mi motivo para mejorar",
+"Contigo descubrí el amor real","Eres mi estrella más brillante","Tu ternura me enamora",
+"Eres mi paz interior","Amo tu manera de mirarme","Eres mi persona ideal",
+"Contigo el mundo es más lindo","Eres mi felicidad","Tu bondad me inspira",
+"Eres mi persona favorita del universo","Amo tu esencia","Eres mi razón para creer en el amor",
+"Contigo aprendí a confiar","Eres mi sol en días grises","Tu amor me completa",
+"Eres mi persona para siempre","Amo tu forma de ser","Eres mi mayor bendición",
+"Contigo todo cobra sentido","Eres mi persona más querida","Tu risa cura todo",
+"Eres mi alma gemela","Amo tu manera de amar sin miedo","Eres mi orgullo",
+"Contigo aprendí el significado de hogar","Eres mi persona más bonita","Tu mirada me enamora cada día",
+"Eres mi razón para seguir soñando","Amo tu dulzura","Eres mi persona más valiosa",
+"Contigo todo florece","Eres mi paz en medio del caos","Tu amor me transforma",
+"Eres mi persona más amada","Amo tu forma de existir","Eres mi eterno favorito",
+"Contigo aprendí a soñar en grande","Eres mi persona más especial del mundo","Tu cariño es mi refugio",
+"Eres mi razón de vivir con más ganas","Amo tu manera de hacerme sentir en casa","Eres mi persona más linda",
+"Contigo el amor se siente fácil","Eres mi constelación favorita","Te amo, hoy y siempre"
+];
+
+const svgNS = "http://www.w3.org/2000/svg";
+const svg = document.getElementById('sky');
+const haze = document.getElementById('haze');
+const veil = document.getElementById('veil');
+const meteorOuter = document.getElementById('meteorOuter');
+const card = document.getElementById('card');
+const sheetText = document.getElementById('sheetText');
+const sheetNum = document.getElementById('sheetNum');
+const hint = document.getElementById('hint');
+const N = phrases.length;
+
+let W = 0, H = 0, activeStar = null, shootingTimer = null, closeTimer1 = null, closeTimer2 = null;
+
+function openMeteor(idx, starEl){
+  clearTimeout(closeTimer1); clearTimeout(closeTimer2);
+  if(activeStar && activeStar !== starEl) activeStar.classList.remove('active');
+  activeStar = starEl;
+  starEl.classList.add('active');
+
+  sheetText.textContent = phrases[idx];
+  sheetNum.textContent = 'Estrella ' + String(idx+1).padStart(2,'0') + ' / ' + N;
+
+  meteorOuter.classList.remove('exit');
+  veil.classList.add('show');
+  meteorOuter.classList.add('show');
+  // restart entrance animation
+  const inner = document.getElementById('meteorInner');
+  inner.style.animation = 'none';
+  void inner.offsetWidth;
+  meteorOuter.classList.remove('settled');
+  meteorOuter.classList.add('enter');
+  inner.style.animation = '';
+
+  closeTimer1 = setTimeout(() => {
+    meteorOuter.classList.add('settled');
+  }, 850);
+
+  hint.style.opacity = 0;
+}
+
+function closeMeteor(){
+  if(!meteorOuter.classList.contains('show')) return;
+  meteorOuter.classList.remove('settled');
+  meteorOuter.classList.remove('enter');
+  veil.classList.remove('show');
+  if(activeStar){ activeStar.classList.remove('active'); activeStar = null; }
+  closeTimer2 = setTimeout(() => {
+    void document.getElementById('meteorInner').offsetWidth;
+    meteorOuter.classList.add('exit');
+    setTimeout(() => {
+      meteorOuter.classList.remove('show','exit');
+    }, 560);
+  }, 40);
+  hint.style.opacity = 0.55;
+}
+
+veil.addEventListener('click', closeMeteor);
+card.addEventListener('click', closeMeteor);
+
+function flarePath(size){
+  const l = size, s = size*0.28;
+  return `M0,-${l} L${s},-${s} L${l},0 L${s},${s} L0,${l} L-${s},${s} L-${l},0 L-${s},-${s} Z`;
+}
+
+function spawnShootingStar(){
+  const startX = Math.random()*W*0.6;
+  const startY = Math.random()*H*0.35;
+  const len = 90 + Math.random()*70;
+  const angle = 28 + Math.random()*14;
+  const rad = angle*Math.PI/180;
+  const endX = startX + Math.cos(rad)*len;
+  const endY = startY + Math.sin(rad)*len;
+
+  const line = document.createElementNS(svgNS,'line');
+  line.setAttribute('class','shooting');
+  line.setAttribute('x1', startX); line.setAttribute('y1', startY);
+  line.setAttribute('x2', startX); line.setAttribute('y2', startY);
+  line.setAttribute('opacity','0');
+  svg.appendChild(line);
+
+  const duration = 900;
+  const t0 = performance.now();
+  function step(now){
+    const p = Math.min((now-t0)/duration, 1);
+    const ease = p<0.15 ? p/0.15 : 1-((p-0.15)/0.85);
+    const cx = startX + (endX-startX)*p;
+    const cy = startY + (endY-startY)*p;
+    const tailP = Math.max(0, p-0.35);
+    const tx = startX + (endX-startX)*tailP;
+    const ty = startY + (endY-startY)*tailP;
+    line.setAttribute('x1', tx); line.setAttribute('y1', ty);
+    line.setAttribute('x2', cx); line.setAttribute('y2', cy);
+    line.setAttribute('opacity', Math.max(0,ease).toFixed(2));
+    if(p<1){ requestAnimationFrame(step); } else { line.remove(); }
+  }
+  requestAnimationFrame(step);
+}
+function scheduleShootingStars(){
+  clearTimeout(shootingTimer);
+  const next = 4500 + Math.random()*6000;
+  shootingTimer = setTimeout(()=>{ spawnShootingStar(); scheduleShootingStars(); }, next);
+}
+
+function buildScene(){
+  W = window.innerWidth; H = window.innerHeight;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = '';
+  closeMeteor();
+
+  const baseArea = 800*900;
+  const area = W*H;
+  const dustCount = Math.max(160, Math.min(700, Math.round(420*(area/baseArea))));
+  const mediumCount = Math.max(30, Math.min(110, Math.round(60*(area/baseArea))));
+
+  const dustGroup = document.createElementNS(svgNS,'g');
+  svg.appendChild(dustGroup);
+  for(let i=0;i<dustCount;i++){
+    const dot = document.createElementNS(svgNS,'circle');
+    dot.setAttribute('cx', Math.random()*W);
+    dot.setAttribute('cy', Math.random()*H);
+    dot.setAttribute('r', Math.random()*1.0+0.15);
+    dot.setAttribute('class','bg-dot');
+    dot.setAttribute('opacity', (0.15+Math.random()*0.6).toFixed(2));
+    dustGroup.appendChild(dot);
+  }
+  for(let i=0;i<mediumCount;i++){
+    const dot = document.createElementNS(svgNS,'circle');
+    dot.setAttribute('cx', Math.random()*W);
+    dot.setAttribute('cy', Math.random()*H);
+    dot.setAttribute('r', Math.random()*1.6+1.0);
+    dot.setAttribute('class','bg-dot');
+    dot.setAttribute('opacity', (0.35+Math.random()*0.4).toFixed(2));
+    dustGroup.appendChild(dot);
+  }
+
+  const margin = Math.max(28, Math.min(50, W*0.06));
+  const topPad = 90, bottomPad = 70;
+  const usableW = W - margin*2;
+  const usableH = H - topPad - bottomPad;
+  const idealDist = Math.sqrt((usableW*usableH)/N) * 0.82;
+  const minDist = Math.max(16, Math.min(64, idealDist));
+
+  const points = [];
+  let attempts = 0;
+  while(points.length < N && attempts < 30000){
+    attempts++;
+    const x = margin + Math.random()*usableW;
+    const y = topPad + Math.random()*usableH;
+    let ok = true;
+    for(const p of points){
+      const dx=p.x-x, dy=p.y-y;
+      if(dx*dx+dy*dy < minDist*minDist){ ok=false; break; }
+    }
+    if(ok) points.push({x,y});
+  }
+  while(points.length < N){
+    points.push({ x: margin+Math.random()*usableW, y: topPad+Math.random()*usableH });
+  }
+
+  const starsGroup = document.createElementNS(svgNS,'g');
+  svg.appendChild(starsGroup);
+
+  points.forEach((p, idx) => {
+    const g = document.createElementNS(svgNS,'g');
+    g.setAttribute('class','flare twinkle');
+    g.setAttribute('transform', `translate(${p.x},${p.y})`);
+
+    const wrap = document.createElementNS(svgNS,'g');
+    wrap.setAttribute('class','wrap');
+    const dur1 = (5 + Math.random()*7).toFixed(2);
+    const dur2 = (4 + Math.random()*4).toFixed(2);
+    wrap.style.animationDuration = dur1+'s, '+dur2+'s';
+    wrap.style.animationDelay = (Math.random()*dur1)+'s, '+(Math.random()*4)+'s';
+
+    const glow = document.createElementNS(svgNS,'circle');
+    glow.setAttribute('r', 9);
+    glow.setAttribute('class','glow');
+    wrap.appendChild(glow);
+
+    const size = 4 + Math.random()*2.2;
+    const spike = document.createElementNS(svgNS,'path');
+    spike.setAttribute('d', flarePath(size));
+    spike.setAttribute('class','spike');
+    wrap.appendChild(spike);
+
+    const core = document.createElementNS(svgNS,'circle');
+    core.setAttribute('r', 1.4);
+    core.setAttribute('class','core');
+    wrap.appendChild(core);
+
+    g.appendChild(wrap);
+
+    g.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if(activeStar === g){ closeMeteor(); return; }
+      openMeteor(idx, g);
+    });
+
+    starsGroup.appendChild(g);
+  });
+}
+
+let px = 0, py = 0;
+function applyParallax(nx, ny){
+  haze.style.transform = `translate(${nx*14}px, ${ny*10}px) scale(1.05)`;
+  svg.style.transform = `translate(${nx*6}px, ${ny*4}px)`;
+}
+window.addEventListener('pointermove', (e) => {
+  if(matchMedia('(pointer:fine)').matches){
+    const nx = (e.clientX/window.innerWidth)*2-1;
+    const ny = (e.clientY/window.innerHeight)*2-1;
+    applyParallax(nx, ny);
+  }
+});
+let gyroEnabled = false;
+function onOrientation(e){
+  if(e.beta===null || e.gamma===null) return;
+  const nx = Math.max(-1, Math.min(1, e.gamma/28));
+  const ny = Math.max(-1, Math.min(1, (e.beta-40)/28));
+  applyParallax(nx, ny);
+}
+function tryEnableGyro(){
+  if(gyroEnabled) return;
+  if(typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function'){
+    DeviceOrientationEvent.requestPermission().then(state=>{
+      if(state==='granted'){ window.addEventListener('deviceorientation', onOrientation); gyroEnabled=true; }
+    }).catch(()=>{});
+  } else if('DeviceOrientationEvent' in window){
+    window.addEventListener('deviceorientation', onOrientation);
+    gyroEnabled = true;
+  }
+}
+window.addEventListener('touchstart', tryEnableGyro, { once:true, passive:true });
+
+let resizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(buildScene, 220);
+});
+window.addEventListener('orientationchange', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(buildScene, 300);
+});
+
+buildScene();
+scheduleShootingStars();
+</script>
+</body>
+</html>
